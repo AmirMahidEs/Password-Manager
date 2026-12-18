@@ -28,6 +28,10 @@ model User {
 
    // Relations
   emailVerifications EmailVerification[]
+  vault Vault?
+  devices Devices[]
+  refreshTokens RefreshToken[]
+  auditlogs AuditLog[]
 }
 
 model EmailVerification {
@@ -42,4 +46,81 @@ model EmailVerification {
 
   // Relations
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose])
   }
+
+  model Vault {
+    id String @id @default(uuid()) @db.Uuid
+    userId String @unique @db.Uuid
+    createdAt DateTime @default(now()) @db.Timestamptz(3)
+    updatedAt DateTime @updatedAt @db.Timestamptz(3) 
+
+    //Relations
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+    vaultitems VaultItems[]
+  }
+
+model VaultItems {
+  id String @id @db.Uuid
+  vaultId String  @db.Uuid 
+  encryptedPayload String
+  cryptoVersion Int
+  revision Int @default(1)
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  //Relations
+  vault Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+
+  @@index([vaultId])
+}
+
+model Devices{
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  deviceIdentifier String @db.Uuid
+  deviceName String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  lastSeenAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+
+  //Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  refreshTokens RefreshToken[]
+  
+  @@unique([userId, deviceIdentifier])
+}
+
+model RefreshToken {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  deviceId String @db.Uuid
+  tokenHash String @unique
+  familyId String @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  usedAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  //Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device Devices @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+}
+
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  userId String? @db.Uuid
+  eventType String
+  metaData Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  //Relations
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
